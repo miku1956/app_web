@@ -4,43 +4,163 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>Sistema de Gestión de Proyectos de Investigación - IESTP Huancayo</title>
+    
+    <!-- CSS Libraries -->
     <script src="https://cdn.tailwindcss.com"></script>
+    <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css" rel="stylesheet">
+    
+    <!-- JavaScript Libraries -->
     <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
     <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
-    <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css" rel="stylesheet">
+    
+    <!-- CSS Personalizado -->
     <link rel="stylesheet" href="styles.css">
+    
+    <style>
+        /* Estilos iniciales para evitar flash de contenido sin estilo */
+        #app { min-height: 100vh; }
+        .loading-spinner {
+            border: 3px solid #f3f3f3;
+            border-top: 3px solid #3b82f6;
+            border-radius: 50%;
+            width: 40px;
+            height: 40px;
+            animation: spin 1s linear infinite;
+        }
+        @keyframes spin {
+            0% { transform: rotate(0deg); }
+            100% { transform: rotate(360deg); }
+        }
+    </style>
 </head>
 <body class="bg-gray-50">
-    <div id="app"></div>
-    <div id="loading" class="fixed inset-0 bg-black bg-opacity-50 flex items-center justify-center z-50 hidden">
-        <div class="bg-white p-6 rounded-lg shadow-lg">
-            <i class="fas fa-spinner fa-spin text-blue-600 text-3xl"></i>
-            <p class="mt-2 text-gray-700">Cargando...</p>
+    <!-- Contenedor principal de la aplicación -->
+    <div id="app">
+        <!-- Pantalla de carga inicial -->
+        <div class="min-h-screen flex items-center justify-center">
+            <div class="text-center">
+                <div class="loading-spinner mx-auto mb-4"></div>
+                <h2 class="text-xl font-semibold text-gray-700">Cargando sistema...</h2>
+                <p class="text-gray-500 text-sm mt-2">IESTP Huancayo</p>
+            </div>
         </div>
     </div>
 
-    <!-- Configuración -->
+    <!-- Overlay de carga para operaciones -->
+    <div id="loading-overlay" class="fixed inset-0 bg-black bg-opacity-50 flex items-center justify-center z-50 hidden">
+        <div class="bg-white p-6 rounded-lg shadow-xl text-center">
+            <div class="loading-spinner mx-auto mb-4"></div>
+            <p class="text-gray-700">Procesando...</p>
+        </div>
+    </div>
+
+    <!-- ============================================
+         ARCHIVOS JAVASCRIPT - ORDEN CRÍTICO
+         (El orden es importante por las dependencias)
+    ============================================ -->
+
+    <!-- 1. CONFIGURACIÓN -->
     <script src="js/config/config.js"></script>
     
-    <!-- Core -->
+    <!-- 2. ESTADO Y UTILIDADES (CORE) -->
     <script src="js/core/state.js"></script>
     <script src="js/core/utils.js"></script>
     
-    <!-- Funcionalidades -->
+    <!-- 3. FUNCIONALIDADES (FEATURES) -->
     <script src="js/features/cronograma.js"></script>
     <script src="js/features/evaluaciones.js"></script>
     <script src="js/features/pdf.js"></script>
     
-    <!-- UI -->
+    <!-- 4. SERVICIOS (SERVICES) -->
+    <script src="js/services/supabase.js"></script>
+    <script src="js/services/auth.js"></script>
+    
+    <!-- 5. INTERFAZ DE USUARIO (UI) -->
     <script src="js/ui/views.js"></script>
     <script src="js/ui/modals.js"></script>
     <script src="js/ui/filters.js"></script>
     
-    <!-- Servicios -->
-    <script src="js/services/supabase.js"></script>
-    <script src="js/services/auth.js"></script>
-    
-    <!-- Aplicación principal -->
+    <!-- 6. APLICACIÓN PRINCIPAL (CORE) -->
     <script src="js/core/app.js"></script>
+    <script src="js/core/main.js"></script>
+
+    <!-- Script para manejar errores de carga -->
+    <script>
+        // Manejar errores de carga de scripts
+        window.addEventListener('error', function(e) {
+            const errorScript = e.filename.split('/').pop();
+            console.error('Error cargando script:', errorScript, e.message);
+            
+            // Mostrar mensaje amigable al usuario
+            if (document.getElementById('app')) {
+                document.getElementById('app').innerHTML = `
+                    <div class="min-h-screen flex items-center justify-center bg-red-50 p-4">
+                        <div class="bg-white p-8 rounded-lg shadow-lg max-w-md text-center">
+                            <i class="fas fa-exclamation-triangle text-red-500 text-5xl mb-4"></i>
+                            <h2 class="text-2xl font-bold text-gray-800 mb-2">Error de Carga</h2>
+                            <p class="text-gray-600 mb-4">No se pudo cargar el archivo: <code class="bg-gray-100 px-2 py-1 rounded">${errorScript}</code></p>
+                            <p class="text-sm text-gray-500 mb-6">Verifica que todos los archivos estén en su lugar.</p>
+                            <div class="space-y-3">
+                                <button onclick="location.reload()" class="w-full bg-blue-600 text-white px-4 py-2 rounded hover:bg-blue-700">
+                                    <i class="fas fa-redo mr-2"></i>Reintentar
+                                </button>
+                                <button onclick="showFileStructure()" class="w-full bg-gray-200 text-gray-700 px-4 py-2 rounded hover:bg-gray-300">
+                                    <i class="fas fa-folder mr-2"></i>Ver estructura necesaria
+                                </button>
+                            </div>
+                        </div>
+                    </div>
+                `;
+            }
+        });
+
+        // Función para mostrar la estructura de archivos requerida
+        function showFileStructure() {
+            alert(`ESTRUCTURA DE ARCHIVOS REQUERIDA:
+
+mi_proyecto/
+├── index.html          (ESTE ARCHIVO)
+├── styles.css
+└── js/
+    ├── config/
+    │   └── config.js
+    ├── core/
+    │   ├── state.js
+    │   ├── utils.js
+    │   ├── app.js
+    │   └── main.js
+    ├── features/
+    │   ├── cronograma.js
+    │   ├── evaluaciones.js
+    │   └── pdf.js
+    ├── services/
+    │   ├── supabase.js
+    │   └── auth.js
+    └── ui/
+        ├── views.js
+        ├── modals.js
+        └── filters.js
+
+Todos los archivos .js deben crearse con el código que te envié.`);
+        }
+
+        // Verificar cuando todos los scripts se han cargado
+        window.addEventListener('load', function() {
+            console.log('✅ Todos los recursos cargados');
+            
+            // Verificar que las variables globales esenciales existan
+            setTimeout(() => {
+                const essentialVars = ['supabaseClient', 'appState', 'App'];
+                const missing = essentialVars.filter(varName => !window[varName]);
+                
+                if (missing.length > 0) {
+                    console.error('Variables globales faltantes:', missing);
+                    showFileStructure();
+                } else {
+                    console.log('✅ Todas las variables globales están disponibles');
+                }
+            }, 1000);
+        });
+    </script>
 </body>
 </html>
